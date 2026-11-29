@@ -176,6 +176,7 @@ def test_the_api_starts_and_answers_without_the_anthropic_package(tmp_path):
         os.environ["JWT_SECRET"] = "s" * 40
         os.environ["DATABASE_URL"] = "file:{(tmp_path / "app.db").as_posix()}"
         os.environ["ANTHROPIC_API_KEY"] = "test-key"
+        os.environ["GEMINI_API_KEY"] = ""
         import app.entries.routes as routes
         routes.today_ist = lambda: date(2026, 11, 12)
         from app.http.app import create_app

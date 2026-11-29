@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
-from app.entries.ai_read import AiAnswer, AiFailure
+from app.entries.ai_read import AiAnswer, AiFailure, AiReader
 from app.entries.ai_settings import AiSettings, get_ai_settings
 from app.entries.expand import CodeInfo
 
@@ -133,6 +133,12 @@ class ClaudeReader:
 
 
 @lru_cache
-def get_ai_reader() -> ClaudeReader:
-    """FastAPI dependency: one reader per process. Tests override it with a fake reader."""
-    return ClaudeReader(get_ai_settings())
+def get_ai_reader() -> AiReader:
+    """FastAPI dependency: one reader per process. Gemini when GEMINI_API_KEY is set, otherwise Claude."""
+    settings = get_ai_settings()
+    key = settings.gemini_api_key
+    if key and key.get_secret_value().strip():
+        from app.entries.ai_gemini import GeminiReader
+
+        return GeminiReader(settings)
+    return ClaudeReader(settings)

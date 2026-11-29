@@ -15,6 +15,10 @@ class AiSettings(BaseSettings):
     ai_timeout_seconds: float = 20.0  # AI_TIMEOUT_SECONDS
     ai_max_retries: int = 1  # AI_MAX_RETRIES
 
+    # GEMINI_API_KEY: when set, Gemini reads plain-words lines instead of Claude
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash"  # GEMINI_MODEL
+
 
 @lru_cache
 def get_ai_settings() -> AiSettings:
