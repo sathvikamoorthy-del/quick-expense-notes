@@ -17,7 +17,7 @@ class AiSettings(BaseSettings):
 
     # GEMINI_API_KEY: when set, Gemini reads plain-words lines instead of Claude
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-3.5-flash"  # GEMINI_MODEL
+    gemini_model: str = "gemini-2.5-flash"  # GEMINI_MODEL
 
 
 @lru_cache

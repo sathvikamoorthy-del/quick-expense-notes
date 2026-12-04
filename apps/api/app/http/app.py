@@ -21,10 +21,16 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.http.settings import Settings, get_settings
 
+import sentry_sdk
+
+sentry_sdk.init(
+    dsn="https://0c3d9d89662ca2b4899e6c74f4591892@o4512537568542720.ingest.us.sentry.io/4512537591742464",
+    traces_sample_rate=1.0,
+)
+
 log = logging.getLogger("app")
 REQUEST_ID_HEADER = "X-Request-ID"
 _SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-
 
 def _assert_unique(kind: str, entries: list[dict[str, Any]]) -> None:
     seen: set[str] = set()
@@ -33,7 +39,6 @@ def _assert_unique(kind: str, entries: list[dict[str, Any]]) -> None:
             raise ValueError(f'duplicate {kind} id "{entry["id"]}"')
         seen.add(entry["id"])
 
-
 def load_glue() -> dict[str, list[dict[str, Any]]]:
     from app.glue.middleware import middleware
     from app.glue.providers import providers
@@ -41,11 +46,9 @@ def load_glue() -> dict[str, list[dict[str, Any]]]:
 
     return {"providers": providers, "middleware": middleware, "routes": routes}
 
-
 def error_body(code: str, **extra: Any) -> dict[str, Any]:
     """The project error envelope: {"error": "<code or message>"} plus optional details."""
     return {"error": code, **extra}
-
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
     """Echoes a safe incoming X-Request-ID or generates one; kept on request.state.request_id."""
@@ -57,7 +60,6 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         response.headers[REQUEST_ID_HEADER] = request_id
         return response
-
 
 def _install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
@@ -78,7 +80,6 @@ def _install_error_handlers(app: FastAPI) -> None:
             extra={"request_id": getattr(request.state, "request_id", None)},
         )
         return JSONResponse(error_body("internal-error"), status_code=500)  # never leak internals
-
 
 def create_app(
     glue: dict[str, list[dict[str, Any]]] | None = None,
@@ -112,4 +113,9 @@ def create_app(
         )
     for route in glue.get("routes", []):
         route["mount"](app)
+
+    @app.get("/sentry-debug")
+    async def trigger_error():
+        division_by_zero = 1 / 0
+
     return app
