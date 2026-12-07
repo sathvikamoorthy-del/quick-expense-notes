@@ -14,3 +14,10 @@ __pycache__
 .ruff_cache
 .coverage
 apps/web/dist/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
