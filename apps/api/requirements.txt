@@ -147,3 +147,4 @@ watchfiles==1.3.0
 websockets==17.4
     # via uvicorn
 google-genai>=3.6,<4
+sentry-sdk==3.0.2
