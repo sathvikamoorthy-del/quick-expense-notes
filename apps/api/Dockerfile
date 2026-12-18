@@ -11,4 +11,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python -m scripts.init_db && python -m scripts.seed_users && uvicorn app.http.server:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "python -m scripts.init_db && python -m scripts.seed_reference && python -m scripts.seed_users && uvicorn app.http.server:app --host 0.0.0.0 --port ${PORT:-8000}"]
