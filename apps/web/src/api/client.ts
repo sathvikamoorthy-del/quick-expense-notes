@@ -22,8 +22,10 @@ const auth: Middleware = {
   }
 };
 
-/** In development `/api` is proxied to the API (see API_PROXY_TARGET); in production serve the API under /api or pass its URL. */
-export function createApiClient(baseUrl = '/api', fetchImpl?: typeof fetch) {
+/** Production sets VITE_API_URL (the live API); otherwise `/api` is proxied to the API in development (see API_PROXY_TARGET). */
+const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '') || '/api';
+
+export function createApiClient(baseUrl = API_URL, fetchImpl?: typeof fetch) {
   const client = createClient<paths>({ baseUrl, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
   client.use(auth);
   return client;
