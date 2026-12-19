@@ -6,6 +6,13 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "/entries",
+        "type": 302
+      }
+    ],
     "rewrites": [
       {
         "source": "**",

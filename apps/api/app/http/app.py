@@ -7,11 +7,13 @@ Glue entries are dicts (see app/glue/*.py):
 """
 
 import logging
+import os
 import re
 import uuid
 from collections.abc import Callable
 from typing import Any
 
+import sentry_sdk
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,11 +23,10 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.http.settings import Settings, get_settings
 
-import sentry_sdk
-
+# Sentry error monitoring: on only when SENTRY_DSN is set (production), off locally and in tests.
 sentry_sdk.init(
-    dsn="https://0c3d9d89662ca2b4899e6c74f4591892@o4512537568542720.ingest.us.sentry.io/4512537591742464",
-    traces_sample_rate=1.0,
+    dsn=os.environ.get("SENTRY_DSN"),
+    traces_sample_rate=0.1,
 )
 
 log = logging.getLogger("app")
@@ -113,9 +114,5 @@ def create_app(
         )
     for route in glue.get("routes", []):
         route["mount"](app)
-
-    @app.get("/sentry-debug")
-    async def trigger_error():
-        division_by_zero = 1 / 0
 
     return app
