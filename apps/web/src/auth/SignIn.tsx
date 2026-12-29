@@ -1,16 +1,46 @@
-// S01 Sign in (REQ-275): email and password only. No sign-up, forgot password or other providers in this story.
-import React, { useState } from 'react';
-import { Box, Button, Flex, FormControl, FormLabel, Heading, Input, Text } from '@chakra-ui/react';
-import { useNavigate } from 'react-router-dom';
+// S01 Sign in (REQ-275): auto-starts guest demo session on live link, with manual sign-in fallback.
+import React, { useEffect, useState } from 'react';
+import { Box, Button, Center, Divider, Flex, FormControl, FormLabel, Heading, Input, Spinner, Text } from '@chakra-ui/react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
-import { type ApiClient, signIn } from './useSession';
+import { type ApiClient, demoSignIn, signIn } from './useSession';
 
 export function SignIn({ client = api }: { client?: ApiClient }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isManual = searchParams.get('manual') === '1';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [autoDemoBusy, setAutoDemoBusy] = useState(!isManual);
+
+  useEffect(() => {
+    if (isManual) return;
+    let active = true;
+
+    const autoStartDemo = async () => {
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        if (!active) return;
+        const result = await demoSignIn(client);
+        if (result.ok) {
+          if (active) navigate('/entries', { replace: true });
+          return;
+        }
+        if (attempt < 5) {
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      }
+      if (active) {
+        setAutoDemoBusy(false);
+        setError('Could not connect to demo server. You can sign in manually or retry below.');
+      }
+    };
+
+    autoStartDemo();
+    return () => { active = false; };
+  }, [isManual, client, navigate]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -21,6 +51,18 @@ export function SignIn({ client = api }: { client?: ApiClient }) {
     if (result.ok) navigate('/entries', { replace: true });
     else setError(result.error);
   };
+
+  if (autoDemoBusy) {
+    return (
+      <Center h="100vh">
+        <Flex direction="column" align="center" gap={3} textAlign="center" px={4}>
+          <Spinner size="lg" color="teal.500" />
+          <Text fontWeight="bold">Opening Quick Expense Notes Demo...</Text>
+          <Text fontSize="sm" color="gray.500">Waking up live server (takes ~40s on first visit)</Text>
+        </Flex>
+      </Center>
+    );
+  }
 
   return (
     <Box as="main" maxW="md" mx="auto" mt={12} p={6} borderWidth="1px" borderRadius="md">
@@ -40,6 +82,15 @@ export function SignIn({ client = api }: { client?: ApiClient }) {
           <Button type="submit" isLoading={busy}>Sign in</Button>
         </Flex>
       </form>
+      <Divider my={6} />
+      <Button
+        w="full"
+        variant="outline"
+        colorScheme="teal"
+        onClick={() => { setError(null); setAutoDemoBusy(true); }}
+      >
+        Retry Live Demo
+      </Button>
     </Box>
   );
 }

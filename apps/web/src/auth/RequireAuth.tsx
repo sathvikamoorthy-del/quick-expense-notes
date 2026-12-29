@@ -1,13 +1,52 @@
-// Guards the pages that need a signed-in user (REQ-275): signed out, they show the Sign in screen instead.
-// Signed in, the S02 header (email and Sign out) sits above the page.
-import React from 'react';
-import { Button, Flex, Heading, Spacer, Text } from '@chakra-ui/react';
-import { Navigate } from 'react-router-dom';
-import { signOut, useSession } from './useSession';
+// Guards the pages that need a signed-in user (REQ-275).
+import React, { useEffect, useState } from 'react';
+import { Button, Center, Flex, Heading, Spacer, Spinner, Text } from '@chakra-ui/react';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { demoSignIn, signOut, useSession } from './useSession';
 
 export function RequireAuth({ children }: { children?: React.ReactNode }) {
   const user = useSession((s) => s.user);
-  if (!user) return <Navigate to="/sign-in" replace />;
+  const [searchParams] = useSearchParams();
+  const isDemo = searchParams.get('demo') === '1';
+  const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>(isDemo && !user ? 'loading' : 'idle');
+
+  useEffect(() => {
+    if (user || !isDemo || status === 'failed') return;
+    let active = true;
+    setStatus('loading');
+
+    const run = async () => {
+      for (let i = 0; i < 5; i++) {
+        if (!active) return;
+        const res = await demoSignIn();
+        if (res.ok) {
+          if (active) setStatus('idle');
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      if (active) setStatus('failed');
+    };
+
+    run();
+    return () => { active = false; };
+  }, [user, isDemo]);
+
+  if (!user) {
+    if (isDemo && status !== 'failed') {
+      return (
+        <Center h="100vh">
+          <Flex direction="column" align="center" gap={3} textAlign="center" px={4}>
+            <Spinner size="lg" color="teal.500" />
+            <Text fontWeight="bold">Starting live demo session...</Text>
+            <Text fontSize="sm" color="gray.500">Connecting to server (may take ~40s if waking up)</Text>
+          </Flex>
+        </Center>
+      );
+    }
+    return <Navigate to="/sign-in" replace />;
+  }
+
   return (
     <>
       <Flex as="header" align="center" gap={4} px={4} py={2} borderBottomWidth="1px">
