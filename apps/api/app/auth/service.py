@@ -1,9 +1,4 @@
-"""Sign-in rules (REQ-275): email and password, checked against a bcrypt hash, answered with a 60-minute JWT.
-
-An empty email or password, an unknown email and a wrong password all raise the same InvalidCredentials, so the
-caller cannot tell which one was wrong. An unknown email is still checked against a dummy hash, so it takes about as
-long as a wrong password.
-"""
+"""Sign-in rules (REQ-275): email and password, checked against a bcrypt hash, answered with a 60-minute JWT."""
 
 import uuid
 from dataclasses import dataclass
@@ -21,6 +16,7 @@ from app.models.users import Users
 INVALID_CREDENTIALS = "Invalid email or password."
 MIN_PASSWORD_LENGTH = 8
 TOKEN_LIFETIME = timedelta(minutes=60)
+DEMO_EMAIL = "asha@example.com"
 
 
 class InvalidCredentials(Exception):
@@ -55,7 +51,7 @@ def hash_password(password: str) -> str:
 def check_password(password: str, password_hash: str) -> bool:
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("ascii"))
-    except ValueError:  # longer than bcrypt accepts, or not a bcrypt hash: never a match
+    except ValueError:
         return False
 
 
@@ -92,6 +88,33 @@ async def sign_in(session: AsyncSession, email: str, password: str, settings: Au
         raise InvalidCredentials
     if not check_password(password, user.password_hash):
         raise InvalidCredentials
+    return SignedIn(
+        token=issue_token(user.id, settings=settings),
+        expires_in=int(TOKEN_LIFETIME.total_seconds()),
+        user_id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+    )
+
+
+async def demo_sign_in(session: AsyncSession, settings: AuthSettings | None = None) -> SignedIn:
+    """Creates an isolated temporary sandbox user for each demo session so main data stays untouched."""
+    guest_id = str(uuid.uuid4())
+    short_tag = guest_id[:6]
+    guest_email = f"guest-{short_tag}@demo.local"
+    now = _now_iso()
+
+    user = Users(
+        id=guest_id,
+        email=guest_email,
+        password_hash=_dummy_hash(),
+        display_name=f"Guest ({short_tag})",
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(user)
+    await session.flush()
+
     return SignedIn(
         token=issue_token(user.id, settings=settings),
         expires_in=int(TOKEN_LIFETIME.total_seconds()),

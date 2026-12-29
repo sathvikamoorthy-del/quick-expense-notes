@@ -36,5 +36,20 @@ export async function signIn(email: string, password: string, client: ApiClient 
   }
 }
 
+/** Calls POST /auth/demo-sign-in to create an isolated temporary sandbox session without a password. */
+export async function demoSignIn(client: ApiClient = api): Promise<SignInResult> {
+  try {
+    const { data } = await (client.POST as (path: string) => Promise<{ data?: components['schemas']['SignInResponse'] }>)('/auth/demo-sign-in');
+    if (data) {
+      setAuthToken(data.token);
+      useSession.setState({ user: data.user });
+      return { ok: true };
+    }
+    return { ok: false, error: SIGN_IN_FAILED };
+  } catch {
+    return { ok: false, error: SIGN_IN_FAILED };
+  }
+}
+
 // an expired token (401 on any request that carried it) signs the user out
 setUnauthorizedHandler(signOut);
