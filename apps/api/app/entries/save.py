@@ -10,6 +10,7 @@ Rules (docs/workitems/WI-048/impl.md, product owner 22 Nov 2026):
   reviewed values must still pass the rules (app.entries.ai_read.check_answer) against today and the code table, and
   the line must be a plain-words line at the same place; otherwise nothing is saved (REVIEW_CHANGED).
 """
+from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
