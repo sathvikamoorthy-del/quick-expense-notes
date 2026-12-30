@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.jwt import AuthConfigError, AuthSettings
+from app.models.expenses import Expenses
 from app.models.users import Users
 
 INVALID_CREDENTIALS = "Invalid email or password."
@@ -98,7 +99,7 @@ async def sign_in(session: AsyncSession, email: str, password: str, settings: Au
 
 
 async def demo_sign_in(session: AsyncSession, settings: AuthSettings | None = None) -> SignedIn:
-    """Creates an isolated temporary sandbox user for each demo session so main data stays untouched."""
+    """Creates an isolated temporary sandbox user with sample entries so visitors see all merchant codes in action."""
     guest_id = str(uuid.uuid4())
     short_tag = guest_id[:6]
     guest_email = f"guest-{short_tag}@demo.local"
@@ -113,6 +114,39 @@ async def demo_sign_in(session: AsyncSession, settings: AuthSettings | None = No
         updated_at=now,
     )
     session.add(user)
+    await session.flush()
+
+    today = datetime.now(UTC).date()
+    today_str = today.strftime("%Y-%m-%d")
+    yesterday_str = (today - timedelta(days=1)).strftime("%Y-%m-%d")
+    two_days_ago_str = (today - timedelta(days=2)).strftime("%Y-%m-%d")
+
+    sample_entries = [
+        ("SWG 390 td lunch order", "F", "SWG", 39000, today_str, "lunch order"),
+        ("ZMT 240 yd dinner", "F", "ZMT", 24000, yesterday_str, "dinner"),
+        ("UBR 180 td office cab", "T", "UBR", 18000, today_str, "office cab"),
+        ("OLA 120 yd auto ride", "T", "OLA", 12000, yesterday_str, "auto ride"),
+        ("AMZ 1.5k two days ago headphones", "S", "AMZ", 150000, two_days_ago_str, "headphones"),
+        ("NFX 199 td monthly plan", "E", "NFX", 19900, today_str, "monthly plan"),
+        ("APL 450 yd medicines", "H", "APL", 45000, yesterday_str, "medicines"),
+        ("BSN 599 two days ago broadband", "U", "BSN", 59900, two_days_ago_str, "broadband"),
+        ("F 120 yd Starbucks coffee", "F", None, 12000, yesterday_str, "Starbucks coffee"),
+    ]
+
+    for typed, cat, merch, paise, spent_on, note in sample_entries:
+        session.add(
+            Expenses(
+                id=str(uuid.uuid4()),
+                user_id=guest_id,
+                typed_text=typed,
+                category_code=cat,
+                merchant_code=merch,
+                amount_paise=paise,
+                spent_on=spent_on,
+                note=note,
+            )
+        )
+
     await session.flush()
 
     return SignedIn(
