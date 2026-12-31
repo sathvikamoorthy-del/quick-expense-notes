@@ -1,9 +1,7 @@
-// The saved-entries list (REQ-280, WI-052; REQ-281, WI-061): the user's entries of one month, newest date first, each
-// editable in place by re-typing its short form, or deleted for good after an in-place confirmation. The API applies the
-// rules (dates count from the day the entry was saved); this page only shows.
+// The saved-entries list (REQ-280, WI-052; REQ-281, WI-061).
 import React, { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Heading, HStack, Input, Link, Table, Tbody, Td, Text, Th, Thead, Tr } from '@chakra-ui/react';
+import { Alert, AlertIcon, Box, Button, Heading, HStack, Input, Table, Tbody, Td, Text, Th, Thead, Tr } from '@chakra-ui/react';
 import { api } from '../api/client';
 import { formatDate } from '../entries/EntryBox';
 import type { ApiClient } from '../entries/useExpand';
@@ -20,13 +18,17 @@ function ConfirmDeleteRow({ entry, deleting, onConfirm, onCancel }: {
   onCancel(): void;
 }) {
   return (
-    <Tr>
+    <Tr bg="red.50">
       <Td fontFamily="mono">{entry.typed}</Td>
       <Td colSpan={6}>
-        <HStack>
-          <Text fontWeight="semibold">Delete this entry?</Text>
-          <Button size="sm" colorScheme="red" onClick={onConfirm} isLoading={deleting.busy} loadingText="Deleting">Delete</Button>
-          <Button size="sm" onClick={onCancel} isDisabled={deleting.busy}>Cancel</Button>
+        <HStack spacing={3}>
+          <Text fontWeight="bold" color="red.700">Confirm permanent delete?</Text>
+          <Button size="sm" colorScheme="red" onClick={onConfirm} isLoading={deleting.busy} loadingText="Deleting">
+            Yes, Delete
+          </Button>
+          <Button size="sm" variant="outline" bg="white" onClick={onCancel} isDisabled={deleting.busy}>
+            Cancel
+          </Button>
         </HStack>
         {deleting.error && <Text role="alert" color="red.600" mt={2}>{deleting.error}</Text>}
       </Td>
@@ -41,13 +43,14 @@ function EditRow({ editing, onChange, onSave, onCancel }: {
   onCancel(): void;
 }) {
   return (
-    <Tr>
+    <Tr bg="teal.50">
       <Td colSpan={7}>
         <form onSubmit={(e) => { e.preventDefault(); onSave(); }}>
           <HStack>
             <Input
               aria-label="Edit entry"
               fontFamily="mono"
+              bg="white"
               value={editing.text}
               onChange={(e) => onChange(e.target.value)}
               autoComplete="off"
@@ -57,7 +60,7 @@ function EditRow({ editing, onChange, onSave, onCancel }: {
             <Button type="submit" colorScheme="green" isDisabled={!editing.text.trim()} isLoading={editing.saving} loadingText="Saving">
               Save
             </Button>
-            <Button onClick={onCancel} isDisabled={editing.saving}>Cancel</Button>
+            <Button variant="outline" bg="white" onClick={onCancel} isDisabled={editing.saving}>Cancel</Button>
           </HStack>
         </form>
         {editing.error && <Text role="alert" color="red.600" mt={2}>{editing.error}</Text>}
@@ -86,14 +89,14 @@ function EntryRow({ entry, onEdit, onDelete, canEdit }: { entry: SavedEntry; onE
 }
 
 export function SavedEntries({ client = api }: { client?: ApiClient }) {
-  const [month, setMonth] = useState<string | null>(null); // null: the current month, as the API sees it
+  const [month, setMonth] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
-  const [note, setNote] = useState<string | null>(null); // "The entry moved to …" or "Entry deleted."
+  const [note, setNote] = useState<string | null>(null);
   const result = useSavedEntries(month, client);
   const data = result.status === 'success' ? result.data : null;
   const shown = data?.month ?? month;
-  const rowOpen = editing !== null || deleting !== null; // one row in edit or confirm mode at a time
+  const rowOpen = editing !== null || deleting !== null;
 
   const go = (by: number) => {
     if (!shown) return;
@@ -142,9 +145,14 @@ export function SavedEntries({ client = api }: { client?: ApiClient }) {
         <Button onClick={() => go(1)} isDisabled={!data || data.month >= data.current_month}>Next</Button>
       </HStack>
       <Box aria-live="polite">
-        {note && <Text role="status" mb={4}>{note}</Text>}
+        {note && (
+          <Alert status="info" mb={4} borderRadius="md">
+            <AlertIcon />
+            <Text role="status">{note}</Text>
+          </Alert>
+        )}
         {result.status === 'loading' && <Text>Loading…</Text>}
-        {result.status === 'error' && <Text role="alert">Could not load the saved entries: {result.error}</Text>}
+        {result.status === 'error' && <Text role="alert" color="red.600">Could not load the saved entries: {result.error}</Text>}
         {data && data.entries.length === 0 && <Text>No saved entries in this month.</Text>}
         {data && data.entries.length > 0 && (
           <Table size="sm" aria-label={`Saved entries of ${monthLabel(data.month)}`}>
@@ -182,9 +190,13 @@ export function SavedEntries({ client = api }: { client?: ApiClient }) {
           </Table>
         )}
       </Box>
-      <HStack spacing={6} mt={6}>
-        <Link as={RouterLink} to="/entries">Enter expenses</Link>
-        <Link as={RouterLink} to="/summary">Monthly summary</Link>
+      <HStack spacing={4} mt={6} pt={4} borderTopWidth="1px">
+        <Button as={RouterLink} to="/entries" size="sm" colorScheme="teal">
+          + Enter Expenses
+        </Button>
+        <Button as={RouterLink} to="/summary" size="sm" variant="outline" colorScheme="teal">
+          View Monthly Summary
+        </Button>
       </HStack>
     </Box>
   );

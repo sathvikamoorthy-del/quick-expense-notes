@@ -1,11 +1,12 @@
 // Guards the pages that need a signed-in user (REQ-275).
 import React, { useEffect, useState } from 'react';
 import { Button, Center, Flex, Heading, Spacer, Spinner, Text } from '@chakra-ui/react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { demoSignIn, signOut, useSession } from './useSession';
 
 export function RequireAuth({ children }: { children?: React.ReactNode }) {
   const user = useSession((s) => s.user);
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isDemo = searchParams.get('demo') === '1';
   const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>(isDemo && !user ? 'loading' : 'idle');
@@ -32,6 +33,11 @@ export function RequireAuth({ children }: { children?: React.ReactNode }) {
     return () => { active = false; };
   }, [user, isDemo]);
 
+  const handleSignOut = () => {
+    signOut();
+    navigate('/sign-in?manual=1', { replace: true });
+  };
+
   if (!user) {
     if (isDemo && status !== 'failed') {
       return (
@@ -44,7 +50,7 @@ export function RequireAuth({ children }: { children?: React.ReactNode }) {
         </Center>
       );
     }
-    return <Navigate to="/sign-in" replace />;
+    return <Navigate to="/sign-in?manual=1" replace />;
   }
 
   return (
@@ -52,8 +58,8 @@ export function RequireAuth({ children }: { children?: React.ReactNode }) {
       <Flex as="header" align="center" gap={4} px={4} py={2} borderBottomWidth="1px">
         <Heading as="h1" size="md">Quick Expense Notes</Heading>
         <Spacer />
-        <Text>{user.email}</Text>
-        <Button size="sm" onClick={signOut}>Sign out</Button>
+        <Text fontSize="sm" color="gray.600">{user.email}</Text>
+        <Button size="sm" variant="outline" onClick={handleSignOut}>Sign out</Button>
       </Flex>
       {children}
     </>
