@@ -3,12 +3,10 @@ import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from './schema';
 
 let token: string | null = null;
-/** Sets (or, with null, clears) the bearer token sent with every request. In memory only: a reload signs the user out. */
 export const setAuthToken = (value: string | null): void => { token = value; };
 export const getAuthToken = (): string | null => token;
 
 let onUnauthorized: (() => void) | null = null;
-/** Called when a request that carried a token gets 401 (expired or no longer valid): the session signs out (REQ-275). */
 export const setUnauthorizedHandler = (handler: (() => void) | null): void => { onUnauthorized = handler; };
 
 const auth: Middleware = {
@@ -22,8 +20,9 @@ const auth: Middleware = {
   }
 };
 
-/** Production sets VITE_API_URL (the live API); otherwise `/api` is proxied to the API in development (see API_PROXY_TARGET). */
-const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '') || '/api';
+const PROD_API_URL = 'https://onrender.com';
+const envUrl = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '');
+const API_URL = import.meta.env.DEV ? (envUrl || '/api') : (envUrl || PROD_API_URL);
 
 export function createApiClient(baseUrl = API_URL, fetchImpl?: typeof fetch) {
   const client = createClient<paths>({ baseUrl, ...(fetchImpl ? { fetch: fetchImpl } : {}) });

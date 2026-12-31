@@ -7,7 +7,7 @@ import { type ApiClient, demoSignIn, signIn } from './useSession';
 
 export function SignIn({ client = api }: { client?: ApiClient }) {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isManual = searchParams.get('manual') === '1';
 
   const [email, setEmail] = useState('');
@@ -17,7 +17,7 @@ export function SignIn({ client = api }: { client?: ApiClient }) {
   const [autoDemoBusy, setAutoDemoBusy] = useState(!isManual);
 
   useEffect(() => {
-    if (isManual) return;
+    if (!autoDemoBusy) return;
     let active = true;
 
     const autoStartDemo = async () => {
@@ -40,7 +40,7 @@ export function SignIn({ client = api }: { client?: ApiClient }) {
 
     autoStartDemo();
     return () => { active = false; };
-  }, [isManual, client, navigate]);
+  }, [autoDemoBusy, client, navigate]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -52,13 +52,26 @@ export function SignIn({ client = api }: { client?: ApiClient }) {
     else setError(result.error);
   };
 
+  const retryDemo = () => {
+    setError(null);
+    if (isManual) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('manual');
+      setSearchParams(next, { replace: true });
+    }
+    setAutoDemoBusy(true);
+  };
+
   if (autoDemoBusy) {
     return (
       <Center h="100vh">
         <Flex direction="column" align="center" gap={3} textAlign="center" px={4}>
           <Spinner size="lg" color="teal.500" />
           <Text fontWeight="bold">Opening Quick Expense Notes Demo...</Text>
-          <Text fontSize="sm" color="gray.500">Waking up live server (takes ~40s on first visit)</Text>
+          <Text fontSize="sm" color="gray.500">Connecting to server (may take ~40s on first visit)</Text>
+          <Button size="xs" variant="link" onClick={() => setAutoDemoBusy(false)}>
+            Cancel &amp; Sign in manually
+          </Button>
         </Flex>
       </Center>
     );
@@ -83,13 +96,8 @@ export function SignIn({ client = api }: { client?: ApiClient }) {
         </Flex>
       </form>
       <Divider my={6} />
-      <Button
-        w="full"
-        variant="outline"
-        colorScheme="teal"
-        onClick={() => { setError(null); setAutoDemoBusy(true); }}
-      >
-        Retry Live Demo
+      <Button w="full" variant="outline" colorScheme="teal" onClick={retryDemo}>
+        Start Live Demo (No Login Required)
       </Button>
     </Box>
   );
