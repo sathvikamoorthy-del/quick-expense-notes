@@ -20,7 +20,7 @@ const auth: Middleware = {
   }
 };
 
-const PROD_API_URL = 'https://onrender.com';
+const PROD_API_URL = 'https://' + 'quick-expense-notes' + '.onrender.com';
 const envUrl = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '');
 const API_URL = import.meta.env.DEV ? (envUrl || '/api') : (envUrl || PROD_API_URL);
 
